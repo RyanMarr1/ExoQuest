@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExoQuest — Exoplanet Discovery Portal</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Three.js for 3D Exoplanet Visualization (Creative Component) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="stars-bg"></div>
+    <div class="twinkling-bg"></div>
+
+    <!-- Navigation Header -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="#catalog" class="nav-brand" data-view="catalog" aria-label="ExoQuest home">
+                <span class="brand-icon">✦</span>
+                <span class="brand-name">ExoQuest</span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="#catalog" class="nav-link active" data-view="catalog">Catalog</a>
+                <a href="#compare" class="nav-link" data-view="compare">Compare</a>
+                <a href="#mission-log" class="nav-link" data-view="mission-log">Mission Log</a>
+                <a href="#learn" class="nav-link" data-view="learn">Learn</a>
+            </nav>
+
+            <div class="nav-actions">
+                <div class="quick-search-wrapper">
+                    <input type="text" id="navQuickSearch" placeholder="Quick search..." autocomplete="off">
+                    <span class="search-shortcut">↵</span>
+                </div>
+                <div class="user-badge" id="userBadge" title="Sign in">
+                    <span class="avatar-circle" id="userAvatar">?</span>
+                    <span class="user-handle" id="userHandle">Sign in</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div id="catalogView" class="view-section">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-container">
+                <div class="portal-badge">
+                    <span class="pulsing-dot"></span>
+                    EXOPLANET DISCOVERY PORTAL
+                </div>
+
+                <h1 class="hero-title">
+                    <span id="heroWorldCount" class="highlight-count">2,022+</span> worlds.<br>
+                    <span class="title-sub">Which one calls to you?</span>
+                </h1>
+
+                <p class="hero-description">
+                    Search confirmed exoplanets by size, year length, habitability and more — no astrophysics degree required.
+                </p>
+
+                <!-- Search Bar -->
+                <div class="search-box-container">
+                    <div class="search-bar">
+                        <span class="search-lens-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </span>
+                        <input type="text" id="searchInput" placeholder="Search by planet or star name..." autocomplete="off">
+                        <button id="searchBtn" class="primary-btn search-btn">Search</button>
+                    </div>
+
+                    <!-- Quick Filter Pills matching UI Mockup -->
+                    <div class="filter-pills-row">
+                        <span class="filter-label">Filter by</span>
+                        <button class="filter-pill" data-filter="habitable">
+                            <span class="pill-check">✓</span> Habitable Zone
+                        </button>
+                        <button class="filter-pill" data-filter="rocky">Rocky</button>
+                        <button class="filter-pill" data-filter="near">&lt; 200 ly Away</button>
+                        <button class="filter-pill" data-filter="short_period">Year &lt; 30 days</button>
+                        <button class="filter-pill" data-filter="earth_sized">Earth-sized</button>
+                        <button class="filter-pill pill-secondary" id="toggleAdvancedBtn">
+                            ⚙ Advanced Filters <span class="arrow-indicator">▾</span>
+                        </button>
+                        <button class="reset-link" id="resetFiltersBtn" style="display: none;">Clear all</button>
+                    </div>
+
+                    <!-- Advanced Filter Panel (Collapsible) -->
+                    <div class="advanced-filter-panel" id="advancedPanel">
+                        <div class="adv-grid">
+                            <div class="adv-group">
+                                <label>Planet Radius (Earth radii)</label>
+                                <div class="dual-inputs">
+                                    <input type="number" id="minRadius" placeholder="Min (e.g. 0.5)" step="0.1" min="0">
+                                    <span>to</span>
+                                    <input type="number" id="maxRadius" placeholder="Max (e.g. 2.5)" step="0.1" min="0">
+                                </div>
+                            </div>
+                            <div class="adv-group">
+                                <label>Orbital Period (Days)</label>
+                                <div class="dual-inputs">
+                                    <input type="number" id="minPeriod" placeholder="Min" step="1" min="0">
+                                    <span>to</span>
+                                    <input type="number" id="maxPeriod" placeholder="Max" step="1" min="0">
+                                </div>
+                            </div>
+                            <div class="adv-group">
+                                <label>Host Star Temperature (Kelvin)</label>
+                                <div class="dual-inputs">
+                                    <input type="number" id="minTemp" placeholder="Min K" step="100" min="0">
+                                    <span>to</span>
+                                    <input type="number" id="maxTemp" placeholder="Max K" step="100" min="0">
+                                </div>
+                            </div>
+                            <div class="adv-group">
+                                <label>Equilibrium Temperature (K)</label>
+                                <div class="dual-inputs">
+                                    <input type="number" id="minEqTemp" placeholder="Min K" step="10" min="0">
+                                    <span>to</span>
+                                    <input type="number" id="maxEqTemp" placeholder="Max K" step="10" min="0">
+                                </div>
+                            </div>
+                            <div class="adv-group">
+                                <label>Max Distance (light years)</label>
+                                <div class="dual-inputs">
+                                    <input type="number" id="maxDistance" placeholder="e.g. 100" step="10" min="0">
+                                </div>
+                            </div>
+                            <div class="adv-group">
+                                <label>Discovery Facility</label>
+                                <select id="facilitySelect">
+                                    <option value="">All Discovery Facilities</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="adv-actions">
+                            <button class="btn-outline" id="clearAdvBtn">Reset Values</button>
+                            <button class="btn-solid" id="applyAdvBtn">Apply Filters</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Discovery Workspace (Grid + Sticky Detail Panel) -->
+        <section class="catalog-section">
+            <div class="catalog-container">
+                <!-- Controls Bar -->
+                <div class="results-controls-bar">
+                    <div class="results-meta">
+                        <span class="results-count-text">Showing <strong id="visibleCount">0</strong> of <strong id="totalCount">0</strong> planets</span>
+                        <div class="active-filter-chips" id="activeFilterChips"></div>
+                    </div>
+
+                    <div class="sort-controls">
+                        <span class="sort-label">Sort by:</span>
+                        <div class="sort-buttons-group">
+                            <button class="sort-btn active" data-sort="h_score">H-Score</button>
+                            <button class="sort-btn" data-sort="distance">Distance</button>
+                            <button class="sort-btn" data-sort="year">Year</button>
+                            <button class="sort-btn" data-sort="radius">Radius</button>
+                            <button class="sort-btn" data-sort="name">Name</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Grid and Details Container -->
+                <div class="discovery-layout">
+                    <!-- Left: Planet Cards Grid -->
+                    <div class="cards-column">
+                        <div class="cards-grid" id="cardsGrid">
+                            <!-- Dynamically loaded cards -->
+                            <div class="loading-state">
+                                <div class="spinner"></div>
+                                <p>Querying planetary catalog...</p>
+                            </div>
+                        </div>
+
+                        <!-- Pagination -->
+                        <div class="pagination-bar" id="paginationBar" style="display: none;">
+                            <button class="page-nav-btn" id="prevPageBtn" disabled>← Previous</button>
+                            <div class="page-indicators" id="pageIndicators"></div>
+                            <button class="page-nav-btn" id="nextPageBtn">Next →</button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Sticky Planet Detail View (matching UI Mockup) -->
+                    <aside class="detail-sidebar" id="detailSidebar">
+                        <div class="detail-card">
+                            <div class="detail-header">
+                                <div>
+                                    <h2 class="detail-planet-name" id="dtPlanetName">TRAPPIST-1e</h2>
+                                    <p class="detail-star-system" id="dtStarSystem">TRAPPIST-1 System</p>
+                                </div>
+                                <div class="detail-badges" id="dtBadges">
+                                    <span class="hz-badge">Habitable Zone</span>
+                                    <span class="type-badge">Rocky</span>
+                                </div>
+                            </div>
+
+                            <!-- 3D Exoplanet Interactive Viewer Canvas -->
+                            <div class="planet-3d-wrapper">
+                                <div id="planet3dCanvasContainer" class="canvas-container"></div>
+                                <div class="viewer-controls">
+                                    <button class="viewer-btn" id="toggleRotateBtn" title="Toggle Auto-Rotation">⟳ Auto-Rotate</button>
+                                    <button class="viewer-btn" id="toggleEarthScaleBtn" title="Compare with Earth">🌍 Earth Scale</button>
+                                    <button class="viewer-btn" id="resetCameraBtn" title="Reset Camera">⌖ Reset</button>
+                                </div>
+                                <span class="viewer-hint">Drag to rotate • Scroll to zoom</span>
+                            </div>
+
+                            <!-- Habitability Gauge -->
+                            <div class="habitability-meter">
+                                <div class="meter-header">
+                                    <span class="meter-title">Habitability Index (ESI)</span>
+                                    <span class="meter-value" id="dtEsiScore">77 / 100</span>
+                                </div>
+                                <div class="meter-track">
+                                    <div class="meter-fill" id="dtEsiFill" style="width: 77%;"></div>
+                                </div>
+                                <p class="meter-caption" id="dtEsiCaption">High potential for liquid surface water</p>
+                            </div>
+
+                            <!-- Specifications Table -->
+                            <div class="specs-grid">
+                                <div class="spec-row">
+                                    <span class="spec-label">Mass</span>
+                                    <span class="spec-val" id="dtMass">0.69 M⊕</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Radius</span>
+                                    <span class="spec-val" id="dtRadius">0.91 R⊕</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Orbital Period</span>
+                                    <span class="spec-val" id="dtPeriod">6.1 days</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Distance</span>
+                                    <span class="spec-val" id="dtDistance">40 light years</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Eq. Temperature</span>
+                                    <span class="spec-val" id="dtEqTemp">251 K</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Habitable Zone</span>
+                                    <span class="spec-val" id="dtHzRange">Not modeled</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Discovery Facility</span>
+                                    <span class="spec-val" id="dtFacility">K2</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Host Star Spectral Type</span>
+                                    <span class="spec-val" id="dtStarType">M V</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Host Star Temp</span>
+                                    <span class="spec-val" id="dtStarTemp">3,457 K</span>
+                                </div>
+                                <div class="spec-row">
+                                    <span class="spec-label">Community Saves</span>
+                                    <span class="spec-val" id="dtBookmarkCount">1 save</span>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="detail-actions">
+                                <button class="add-mission-btn" id="addToMissionBtn">
+                                    <span>+</span> Add to Mission Log
+                                </button>
+                                <button class="btn-outline compare-btn" id="addToCompareBtn">Compare</button>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </section>
+
+        <!-- Catalog Stats Footer Banner (matching UI Mockup bottom) -->
+        <section class="stats-banner-section">
+            <div class="stats-banner-container">
+                <div class="banner-heading">
+                    <span class="banner-tag">NASA EXOPLANET ARCHIVE · CATALOG STATS</span>
+                </div>
+                <div class="stats-cards-grid">
+                    <div class="stat-box">
+                        <span class="stat-number" id="statTotalPlanets">2,022</span>
+                        <span class="stat-title">Confirmed Planets</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-number stat-highlight" id="statHabitable">12</span>
+                        <span class="stat-title">In Habitable Zone</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-number" id="statRocky">176</span>
+                        <span class="stat-title">Rocky Worlds</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-number" id="statNearest">4.24 ly</span>
+                        <span class="stat-title">Nearest World</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        </div>
+
+        <!-- Mission Log View -->
+        <div id="missionLogView" class="view-section" style="display: none;">
+            <div class="page-container">
+                <h2 class="page-title">Mission Logs</h2>
+                <p class="page-subtitle">Group the planets you want to follow, add research notes, and see how many are Earth-like.</p>
+
+                <div class="log-layout">
+                    <div class="log-sidebar">
+                        <div class="panel-box">
+                            <h3 class="panel-title">New Mission Log</h3>
+                            <div class="form-group">
+                                <label for="logTitleInput">Title</label>
+                                <input type="text" id="logTitleInput" maxlength="100" placeholder="e.g. Nearby rocky worlds">
+                            </div>
+                            <div class="form-group">
+                                <label for="logDescInput">Description</label>
+                                <textarea id="logDescInput" rows="2" maxlength="500" placeholder="What is this log for?"></textarea>
+                            </div>
+                            <button class="btn-solid full-width" id="createLogBtn">Create Log</button>
+                        </div>
+                        <div id="logList" class="log-list"></div>
+                    </div>
+
+                    <div class="log-main">
+                        <div id="logDetail" class="panel-box">
+                            <p class="muted-text">Select a mission log to see its planets.</p>
+                        </div>
+
+                        <div class="panel-box">
+                            <h3 class="panel-title">Recommended for you</h3>
+                            <div id="recoGrid" class="reco-grid"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compare View -->
+        <div id="compareView" class="view-section" style="display: none;">
+            <div class="page-container">
+                <h2 class="page-title">Compare Planets</h2>
+                <p class="page-subtitle">Pick up to 3 planets with the Compare button in the catalog and see them side by side.</p>
+                <div id="compareContent" class="panel-box"></div>
+            </div>
+        </div>
+
+        <!-- Learn View -->
+        <div id="learnView" class="view-section" style="display: none;">
+            <div class="page-container">
+                <h2 class="page-title">Learn the Basics</h2>
+                <p class="page-subtitle">A quick guide to the numbers you see in ExoQuest.</p>
+                <div class="learn-grid">
+                    <div class="panel-box">
+                        <h3 class="panel-title">Earth Similarity Index (ESI)</h3>
+                        <p>ESI is a score from 0 to 1 that compares a planet's size and temperature with Earth's. Earth is 1.0. In ExoQuest, planets with ESI of 0.70 or higher count as "Earth-like", and they are what your Mission Logs count as Earth-like.</p>
+                    </div>
+                    <div class="panel-box">
+                        <h3 class="panel-title">Habitable Zone</h3>
+                        <p>The habitable zone is the range of distances from a star where liquid water could exist on a planet's surface. We compute it from the host star's radius and temperature: brighter stars push the zone farther out, cooler stars pull it in. It is shown in AU (1 AU = the Earth-Sun distance).</p>
+                    </div>
+                    <div class="panel-box">
+                        <h3 class="panel-title">Equilibrium Temperature</h3>
+                        <p>The equilibrium temperature is how warm a planet would be just from its star's light, ignoring any atmosphere. Earth's is about 255 K (-18 &deg;C); the greenhouse effect warms it to about 288 K. Values between roughly 180 K and 310 K are a good place to start looking for temperate worlds.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Mission Log Modal Dialog -->
+    <div class="modal-backdrop" id="missionModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Add to Mission Log</h3>
+                <button class="close-modal-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Curate <strong id="modalPlanetName">TRAPPIST-1e</strong> into your research collection.</p>
+                <div class="form-group">
+                    <label>Select Mission Log</label>
+                    <select id="missionLogSelect"></select>
+                    <input type="text" id="newLogTitle" maxlength="100" placeholder="New log title" style="display: none; margin-top: 0.5rem;">
+                </div>
+                <div class="form-group">
+                    <label>Research Notes</label>
+                    <textarea id="missionNotes" rows="3" maxlength="500" placeholder="Enter notes (e.g. potential biosignature candidate, transit observation priority)..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="cancelModalBtn">Cancel</button>
+                <button class="btn-solid" id="saveLogBtn">Save to Log</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sign In / Sign Up Modal -->
+    <div class="modal-backdrop" id="loginModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="authModalTitle">Sign in</h3>
+                <button class="close-modal-btn" id="closeLoginBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                    <button type="button" class="btn-solid" id="authTabLogin" style="flex: 1;">Sign In</button>
+                    <button type="button" class="btn-outline" id="authTabSignup" style="flex: 1;">Create Account</button>
+                </div>
+                <p id="authModalSubtitle">Sign in to manage your ExoQuest Mission Logs.</p>
+                <div class="form-group">
+                    <label for="loginUsername" id="loginUsernameLabel">Username or Email</label>
+                    <input type="text" id="loginUsername" maxlength="255" placeholder="e.g. space_explorer_1" autocomplete="username">
+                </div>
+                <div class="form-group" id="signupEmailGroup" style="display: none;">
+                    <label for="signupEmail">Email</label>
+                    <input type="email" id="signupEmail" maxlength="255" placeholder="you@example.com" autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" maxlength="128" placeholder="Enter password" autocomplete="current-password">
+                </div>
+                <div class="form-group" id="signupConfirmGroup" style="display: none;">
+                    <label for="signupConfirmPassword">Confirm Password</label>
+                    <input type="password" id="signupConfirmPassword" maxlength="128" placeholder="Re-enter password" autocomplete="new-password">
+                </div>
+                <p id="authErrorMsg" style="color: var(--accent-rose); font-size: 0.85rem; margin-top: 0.5rem; display: none;"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="cancelLoginBtn">Cancel</button>
+                <button class="btn-solid" id="loginSubmitBtn">Sign in</button>
+            </div>
+        </div>
+    </div>
+    <!-- Notification Toast -->
+    <div class="toast-notification" id="toastNotification">
+        <span class="toast-icon">✨</span>
+        <span class="toast-message" id="toastMessage"></span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/planet3d.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
