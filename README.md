@@ -2,7 +2,7 @@
 
 An interactive exoplanet discovery portal and habitability explorer backed by NASA Exoplanet Archive & PHL datasets, a relational MySQL database, a Flask REST API, and a procedural Three.js 3D planet viewer.
 
-![ExoQuest Discovery Portal](assets\ExoQuest-LandingPage-Image.png)
+![ExoQuest Discovery Portal](assets/ExoQuest-LandingPage-Image.png)
 
 ![Interactive 3D Planet Viewer](assets/Demo.gif)
 
